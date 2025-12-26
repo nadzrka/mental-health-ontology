@@ -1,0 +1,25 @@
+{
+  "name": "mental_health_ontology",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nasywa-raichanah/mental_health_ontology.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/nasywa-raichanah/mental_health_ontology/issues"
+  },
+  "homepage": "https://github.com/nasywa-raichanah/mental_health_ontology#readme",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.2.1"
+  }
+}
