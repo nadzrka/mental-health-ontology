@@ -47,18 +47,16 @@ PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX owl:  <http://www.w3.org/2002/07/owl#>
 
-SELECT ?id ?label ?categoryId ?categoryLabel WHERE {
+SELECT
+  ?id
+  (COALESCE(?symLbl, ?symCmt, REPLACE(STR(?s), '^.*[/#]', '')) AS ?label)
+  ?categoryId
+  (COALESCE(?catLbl, ?catCmt, REPLACE(STR(?catRoot), '^.*[/#]', '')) AS ?categoryLabel)
+WHERE {
   ?s a mh:Symptom .
 
-  OPTIONAL {
-  ?catRoot rdfs:label ?catLbl .
-  FILTER(LANG(?catLbl) = "" || LANGMATCHES(LANG(?catLbl), "id"))
-}
-  OPTIONAL {
-  ?catRoot rdfs:comment ?catCmt .
-  FILTER(LANG(?catCmt) = "" || LANGMATCHES(LANG(?catCmt), "id"))
-}
-BIND(COALESCE(?catLbl, ?catCmt, REPLACE(STR(?catRoot), '^.*[/#]', '')) AS ?categoryLabel)
+  OPTIONAL { ?s rdfs:label ?symLbl }
+  OPTIONAL { ?s rdfs:comment ?symCmt }
 
   ?s rdf:type ?cls .
   FILTER(isIRI(?cls) && ?cls != mh:Symptom && ?cls != owl:NamedIndividual)
@@ -72,14 +70,21 @@ BIND(COALESCE(?catLbl, ?catCmt, REPLACE(STR(?catRoot), '^.*[/#]', '')) AS ?categ
   ?catRoot rdfs:subClassOf mh:Symptom .
   FILTER(?catRoot != mh:Symptom)
 
-  OPTIONAL { ?catRoot rdfs:label ?catLbl }
-  BIND(COALESCE(?catLbl, REPLACE(STR(?catRoot), '^.*[/#]', '')) AS ?categoryLabel)
+  OPTIONAL {
+    ?catRoot rdfs:label ?catLbl .
+    FILTER(LANG(?catLbl) = "" || LANGMATCHES(LANG(?catLbl), "id"))
+  }
+  OPTIONAL {
+    ?catRoot rdfs:comment ?catCmt .
+    FILTER(LANG(?catCmt) = "" || LANGMATCHES(LANG(?catCmt), "id"))
+  }
 
   BIND(REPLACE(STR(?s), '^.*[/#]', '') AS ?id)
   BIND(REPLACE(STR(?catRoot), '^.*[/#]', '') AS ?categoryId)
 }
 ORDER BY ?categoryLabel ?label
 `;
+
 
   try {
     const json = await sparqlSelect(query);
