@@ -100,6 +100,18 @@ ORDER BY ?categoryLabel ?label
   }
 });
 
+const DURATION_MODE = "skip"; // "skip" | "zero"
+
+function parseDuration(raw) {
+  //(undefined / null / string kosong)
+  if (raw === undefined || raw === null || raw === "") {
+    return { provided: false, value: 0 };
+  }
+  const n = Number(raw);
+  if (!Number.isFinite(n)) throw new Error("duration must be a number");
+  return { provided: true, value: n };
+}
+
 app.post("/api/diagnose", async (req, res) => {
   try {
     const { symptoms, duration } = req.body || {};
@@ -107,8 +119,7 @@ assertSymptomIds(symptoms);
 
 const values = symptoms.map(s => `<${MH_PREFIX}${s}>`).join(" ");
 
-const durNum = Number(duration);
-const dur = Number.isFinite(durNum) ? durNum : 0;
+const { provided: durationProvided, value: dur } = parseDuration(duration);
 
 const queryA = `
 PREFIX mh:   <http://www.semanticweb.org/lenovo/ontologies/2025/10/untitled-ontology-26/>
@@ -128,6 +139,7 @@ SELECT
 WHERE {
   VALUES ?selSym { ${values} }
   BIND(xsd:decimal(${dur}) AS ?dur)
+  BIND(xsd:boolean(${durationProvided ? "true" : "false"}) AS ?durProvided)
 
   ?pw a owl:Class ;
       owl:equivalentClass ?eq .
@@ -144,22 +156,23 @@ WHERE {
   FILTER(isIRI(?symClass))
   ?symClass rdfs:subClassOf* ?requiredClass .
 
-  {
+   OPTIONAL {
     ?list rdf:rest*/rdf:first ?rDur .
     ?rDur a owl:Restriction ;
           owl:onProperty mh:hasDuration ;
           owl:someValuesFrom ?durRange .
-    ?durRange owl:withRestrictions ?rList .
-    ?rList rdf:rest*/rdf:first ?facet .
-    OPTIONAL { ?facet xsd:minExclusive ?minExcl }
-    OPTIONAL { ?facet xsd:minInclusive ?minIncl }
-    OPTIONAL { ?facet xsd:maxExclusive ?maxExcl }
-    OPTIONAL { ?facet xsd:maxInclusive ?maxIncl }
+
+    OPTIONAL { ?durRange owl:withRestrictions/rdf:rest*/rdf:first ?fMinEx . ?fMinEx xsd:minExclusive ?minExcl . }
+    OPTIONAL { ?durRange owl:withRestrictions/rdf:rest*/rdf:first ?fMinIn . ?fMinIn xsd:minInclusive ?minIncl . }
+    OPTIONAL { ?durRange owl:withRestrictions/rdf:rest*/rdf:first ?fMaxEx . ?fMaxEx xsd:maxExclusive ?maxExcl . }
+    OPTIONAL { ?durRange owl:withRestrictions/rdf:rest*/rdf:first ?fMaxIn . ?fMaxIn xsd:maxInclusive ?maxIncl . }
   }
+
   FILTER(!BOUND(?minExcl) || ?dur >  xsd:decimal(?minExcl))
   FILTER(!BOUND(?minIncl) || ?dur >= xsd:decimal(?minIncl))
   FILTER(!BOUND(?maxExcl) || ?dur <  xsd:decimal(?maxExcl))
   FILTER(!BOUND(?maxIncl) || ?dur <= xsd:decimal(?maxIncl))
+  FILTER(!BOUND(?rDur) || ?durProvided = true)
 
   OPTIONAL {
     ?imp a swrl:Imp ; swrl:body ?b ; swrl:head ?h .

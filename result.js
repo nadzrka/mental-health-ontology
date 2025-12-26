@@ -52,8 +52,14 @@ function render(symptomLabel) {
       .map(s => `<li>${symptomLabel[s] || humanize(s)}</li>`)
       .join("");
 
-    const suggestions = Array.from(new Set([...(r.therapies || []), ...(r.activities || [])]));
-    const suggestionList = suggestions
+    const therapies = Array.from(new Set(r.therapies || []));
+    const activities = Array.from(new Set(r.activities || []));
+
+    const therapyList = therapies
+      .map(x => `<li>${humanize(x)}</li>`)
+      .join("");
+
+    const activityList = activities
       .map(x => `<li>${humanize(x)}</li>`)
       .join("");
 
@@ -66,8 +72,16 @@ function render(symptomLabel) {
         <b>Gejala yang cocok:</b>
         <ul>${matchedList || "<li>-</li>"}</ul>
 
-        <b>Saran penanganan awal:</b>
-        <ul>${suggestionList || "<li>-</li>"}</ul>
+        <div style="margin-top:6px;">
+          <b>Terapi yang disarankan:</b>
+          <ul>${therapyList || "<li>-</li>"}</ul>
+        </div>
+
+        <div style="margin-top:6px;">
+          <b>Aktivitas pendukung:</b>
+          <ul>${activityList || "<li>-</li>"}</ul>
+        </div>
+
       </div>
     `;
   });
